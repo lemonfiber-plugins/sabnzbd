@@ -12,7 +12,7 @@ repository by a revision and the digests of its manifest and its tree, and
 lemonfiber compiles that tree in.
 lemonfiber reaches SABnzbd through the adapter this repository holds, which
 speaks lemonfiber's `download.usenet` contract in front of it: a Rust crate built
-on the core's adapter kit, into the image `ghcr.io/lemonfiber/sabnzbd-adapter`,
+on the core's adapter kit, into the image `ghcr.io/lemonfiber-plugins/sabnzbd`,
 published from every commit on `main` and from each tag the release train cuts.
 lemonfiber mints the key SABnzbd answers its API to, writes it into SABnzbd's
 starting `sabnzbd.ini` and into the adapter's `upstream.json`, and hands it to

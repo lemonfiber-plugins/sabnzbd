@@ -12,7 +12,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: lemonfiber/spec/.github/workflows/first-party-bundle.yml@c2c96f9c48305d73a3a41656d36bd0f3eb6c5dfe # v1.0.198
+    uses: lemonfiber/spec/.github/workflows/first-party-bundle.yml@c406d3736e1c4035187c3d5e26607f939a726c38 # v1.0.201
     with:
       pin: adapter
     secrets:
