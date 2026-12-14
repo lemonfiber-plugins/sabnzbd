@@ -15,6 +15,6 @@ jobs:
   pins:
     permissions:
       contents: read
-    uses: lemonfiber/spec/.github/workflows/upstream-pins.yml@c406d3736e1c4035187c3d5e26607f939a726c38 # v1.0.201
+    uses: lemonfiber/spec/.github/workflows/upstream-pins.yml@549347f39082c19da8c2b44c49a35f735aeb0b89 # v1.0.203
     secrets:
       RELEASE_APP_KEY: ${{ secrets.RELEASE_APP_KEY }}
