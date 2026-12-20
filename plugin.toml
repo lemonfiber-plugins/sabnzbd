@@ -40,7 +40,7 @@ reaches     = ""
 asks_for    = "Nothing beyond this machine. It answers lemonfiber's download.usenet contract by calling SABnzbd, beside it, with the key lemonfiber minted for it."
 config_path = "/config"
 listens     = 8080
-speaks      = ["download.usenet@1"]
+speaks      = ["download.usenet@1.1"]
 fronts      = "sabnzbd"
 provides    = ["download.usenet"]
 upstream    = { api_key = { secret = "upstream-key" } }

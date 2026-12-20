@@ -10,7 +10,7 @@
 ## What this repo is
 
 SABnzbd as a first-party lemonfiber plugin: `plugin.toml`, its starting files
-under `config/sabnzbd/`, and the adapter that speaks the `download.usenet@1`
+under `config/sabnzbd/`, and the adapter that speaks the `download.usenet@1.1`
 contract in front of SABnzbd. The adapter is the Rust crate at the root, built on
 `lemonfiber-adapter-kit` from the core at the commit `Cargo.toml` pins, into the
 image the `Dockerfile` builds. `release.yml` publishes that image from every

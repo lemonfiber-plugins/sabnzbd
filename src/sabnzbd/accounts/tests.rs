@@ -1,5 +1,8 @@
 use lemonfiber_manifest::Date;
-use lemonfiber_ports::service::{Failure, Recorded, Standing, UsenetAccount, UsenetAccounts};
+use lemonfiber_ports::http::Method;
+use lemonfiber_ports::service::{
+    Failure, ProviderAt, ProviderLogin, Recorded, Standing, UsenetAccount, UsenetAccounts,
+};
 
 use super::super::tests::{asked, client, BASE, KEY};
 use super::{recorded_quota, size_of};
@@ -53,6 +56,7 @@ async fn each_account_carries_what_was_recorded_and_what_was_measured() {
                             .to_owned()
                     ),
                 }),
+                at: None,
             },
             UsenetAccount {
                 name: "backup.example.com".to_owned(),
@@ -62,6 +66,7 @@ async fn each_account_carries_what_was_recorded_and_what_was_measured() {
                 daily: Vec::new(),
                 expires_on: None,
                 standing: None,
+                at: None,
             },
         ]
     );
@@ -133,6 +138,7 @@ async fn an_account_with_no_enabled_flag_is_read_as_one_in_use() {
             daily: Vec::new(),
             expires_on: None,
             standing: None,
+            at: None,
         }]
     );
 }
@@ -189,4 +195,152 @@ fn an_allowance_of_zero_is_not_an_allowance() {
             from: 0,
         })
     );
+}
+
+const AT_HOSTS: &str = r#"{"config":{"servers":[
+    {"name":"news.example.com","displayname":"Block 500","host":"news.example.com","port":563,
+     "ssl":1,"username":"someone","password":"**********","quota":"500G"},
+    {"name":"news.provider.test","host":"backup.example.com","port":119,"ssl":0,
+     "username":"","quota":""},
+    {"name":"odd","host":"odd.example.com","port":70000,"ssl":0}
+]}}"#;
+
+const SET: &str = r#"{"config":{"servers":[{"name":"news.provider.test"}]}}"#;
+
+fn login(host: &str) -> ProviderLogin {
+    ProviderLogin {
+        host: host.to_owned(),
+        port: 563,
+        tls: true,
+        username: "someone".to_owned(),
+        password: "the password&more".to_owned(),
+    }
+}
+
+fn posted(http: &lemonfiber_fixtures::http::Fake) -> Option<lemonfiber_ports::http::Request> {
+    http.requests()
+        .into_iter()
+        .find(|one| one.method == Method::Post)
+}
+
+#[tokio::test]
+async fn each_account_says_where_and_as_whom_it_is_reached() {
+    let (sabnzbd, _) = client(vec![
+        (200, AT_HOSTS),
+        (200, NO_STATS),
+        (200, r#"{"status":{}}"#),
+    ]);
+    let held: Vec<Option<ProviderAt>> = sabnzbd
+        .accounts()
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|account| account.at)
+        .collect();
+    assert_eq!(
+        held,
+        vec![
+            Some(ProviderAt {
+                host: "news.example.com".to_owned(),
+                port: 563,
+                tls: true,
+                username: "someone".to_owned(),
+            }),
+            Some(ProviderAt {
+                host: "backup.example.com".to_owned(),
+                port: 119,
+                tls: false,
+                username: String::new(),
+            }),
+            None,
+        ]
+    );
+}
+
+#[tokio::test]
+async fn the_account_at_the_host_is_set_in_place_keeping_its_quota() {
+    let (sabnzbd, http) = client(vec![(200, AT_HOSTS), (200, SET)]);
+    let set = sabnzbd.set_provider(&login("NEWS.example.com"), 12).await;
+    assert!(set.is_ok(), "{set:?}");
+    let request = posted(&http);
+    assert_eq!(
+        request.as_ref().map(|one| one.url.clone()),
+        Some(format!("{BASE}/api"))
+    );
+    assert_eq!(
+        request.and_then(|one| one.body),
+        Some(format!(
+            "mode=set_config&section=servers&host=NEWS.example.com&port=563&ssl=1\
+             &username=someone&password=the+password%26more&keyword=news.example.com\
+             &quota=500G&output=json&apikey={KEY}"
+        ))
+    );
+    assert!(asked(&http).iter().all(|url| !url.contains("password")));
+}
+
+#[tokio::test]
+async fn an_account_at_a_new_host_is_added_enabled_under_a_name_nothing_holds() {
+    let (sabnzbd, http) = client(vec![(200, AT_HOSTS), (200, SET)]);
+    let set = sabnzbd
+        .set_provider(
+            &ProviderLogin {
+                tls: false,
+                ..login("News.Provider.test")
+            },
+            12,
+        )
+        .await;
+    assert!(set.is_ok(), "{set:?}");
+    assert_eq!(
+        posted(&http).and_then(|one| one.body),
+        Some(format!(
+            "mode=set_config&section=servers&host=News.Provider.test&port=563&ssl=0\
+             &username=someone&password=the+password%26more&keyword=news.provider.test%401\
+             &enable=1&connections=12&output=json&apikey={KEY}"
+        ))
+    );
+}
+
+#[tokio::test]
+async fn a_client_that_will_not_take_it_is_a_refusal_in_its_own_words() {
+    let (sabnzbd, _) = client(vec![
+        (200, ONE_SERVER),
+        (200, r#"{"status":false,"error":"Configuration locked"}"#),
+    ]);
+    let set = sabnzbd.set_provider(&login("news.provider.test"), 12).await;
+    assert!(
+        matches!(&set, Err(Failure::Refused { detail, .. })
+            if detail == "the Usenet account could not be set: Configuration locked"),
+        "{set:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_connection_count_outside_the_range_is_refused_before_anything_is_asked() {
+    for outside in [0, 501] {
+        let (sabnzbd, http) = client(vec![(200, AT_HOSTS), (200, SET)]);
+        let set = sabnzbd
+            .set_provider(&login("news.provider.test"), outside)
+            .await;
+        assert!(
+            matches!(&set, Err(Failure::Refused { detail, .. }) if detail.contains("connections")),
+            "{set:?}"
+        );
+        assert!(asked(&http).is_empty() && posted(&http).is_none());
+    }
+}
+
+#[tokio::test]
+async fn nothing_is_set_where_the_accounts_cannot_be_read() {
+    let (sabnzbd, http) = client(vec![(503, "")]);
+    let set = sabnzbd.set_provider(&login("news.provider.test"), 12).await;
+    assert!(matches!(set, Err(Failure::Unavailable { .. })), "{set:?}");
+    assert!(posted(&http).is_none());
+}
+
+#[tokio::test]
+async fn a_set_answered_with_an_error_status_is_its_refusal() {
+    let (sabnzbd, _) = client(vec![(200, ONE_SERVER), (500, "broken")]);
+    let set = sabnzbd.set_provider(&login("news.provider.test"), 12).await;
+    assert!(matches!(set, Err(Failure::Refused { .. })), "{set:?}");
 }

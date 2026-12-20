@@ -47,6 +47,10 @@ const MISC: &str = "misc";
 
 const DOWNLOADING: &str = "Downloading";
 
+const CONTENT_TYPE: &str = "content-type";
+
+const FORM: &str = "application/x-www-form-urlencoded";
+
 /// A client for one SABnzbd, presenting the key `held` supplies on every call.
 pub struct Sabnzbd {
     endpoint: Endpoint,
@@ -105,6 +109,35 @@ impl Sabnzbd {
         self.endpoint.expect_success(&response)
     }
 
+    async fn posted(
+        &self,
+        mode: &str,
+        fields: &[(&str, &str)],
+        whenever: &str,
+    ) -> Result<(), Failure> {
+        let key = self.key()?;
+        let mut asked = vec![(MODE, mode)];
+        asked.extend_from_slice(fields);
+        asked.extend([OUTPUT, (KEY_FIELD, key.as_str())]);
+        let request = Request {
+            method: Method::Post,
+            url: self.endpoint.url("/api"),
+            headers: vec![(CONTENT_TYPE.to_owned(), FORM.to_owned())],
+            body: Some(form_encoded(&asked)),
+            pinned: None,
+            deadline: None,
+        };
+        let response = self.endpoint.send(&request).await?;
+        let wrote: Answered = self.endpoint.decode(&response, whenever)?;
+        if wrote.status {
+            Ok(())
+        } else {
+            Err(self
+                .endpoint
+                .refused(&format!("{whenever}: {}", wrote.error.trim())))
+        }
+    }
+
     async fn asked(
         &self,
         mode: &str,
@@ -129,7 +162,20 @@ fn get(url: String) -> Request {
         headers: Vec::new(),
         body: None,
         pinned: None,
+        deadline: None,
     }
+}
+
+#[derive(serde::Deserialize)]
+struct Answered {
+    #[serde(default = "answered")]
+    status: bool,
+    #[serde(default)]
+    error: String,
+}
+
+const fn answered() -> bool {
+    true
 }
 
 #[derive(serde::Deserialize)]
