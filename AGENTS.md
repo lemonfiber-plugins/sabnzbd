@@ -23,7 +23,7 @@ says how the catalogue pins this repository and how lemonfiber carries it.
 against a throwaway SABnzbd at the digest `plugin.toml` pins and the adapter
 it pins; CI takes every recording again with the adapter built from this tree.
 Re-record whenever the adapter's answers or either digest change.
-`tests/conformance.rs` reads every recording with the core's own client.
+`tests/conformance.rs` holds every recording to the judge the core reads them with.
 
 ## The rules you cannot break
 
