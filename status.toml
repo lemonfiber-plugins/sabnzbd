@@ -10,7 +10,7 @@
 
 requirement = [
   { id = "ARCH-R391", state = "partial", evidence = ["src/sabnzbd/queue.rs", "src/sabnzbd/queue/tests.rs::each_slot_names_its_id_category_state_and_when_it_was_added"] },
-  { id = "F14-R6", state = "partial", evidence = ["src/adapter.rs", "tests/conformance.rs::every_case_of_every_contract_spoken_is_recorded_and_read_as_the_core_reads_it"] },
+  { id = "F14-R6", state = "partial", evidence = ["src/adapter.rs", "tests/conformance.rs::every_case_the_manifest_declares_passes_the_judge_the_core_reads_recordings_with"] },
   { id = "F14-R13", state = "partial", evidence = ["src/adapter.rs", "tests/conformance.rs::the_adapter_names_the_release_and_digest_its_recordings_were_taken_from"] },
   { id = "F14-R15", state = "partial", evidence = ["Cargo.toml", "Dockerfile", ".github/workflows/release.yml"] },
   { id = "F14-R27", state = "partial", evidence = ["Dockerfile", ".github/workflows/adapter.yml"] },
@@ -18,4 +18,5 @@ requirement = [
   { id = "ARCH-R927", state = "partial", evidence = ["src/sabnzbd/accounts.rs", "src/sabnzbd/accounts/tests.rs::each_account_says_where_and_as_whom_it_is_reached", "src/sabnzbd/accounts/tests.rs::the_account_at_the_host_is_set_in_place_keeping_its_quota", "src/sabnzbd/accounts/tests.rs::an_account_at_a_new_host_is_added_enabled_under_a_name_nothing_holds", "src/sabnzbd/accounts/tests.rs::a_client_that_will_not_take_it_is_a_refusal_in_its_own_words", "src/sabnzbd/accounts/tests.rs::nothing_is_set_where_the_accounts_cannot_be_read", "src/sabnzbd/accounts/tests.rs::a_set_answered_with_an_error_status_is_its_refusal", "conformance/download.usenet@1/set_provider-answers.json"] },
   { id = "ARCH-R944", state = "partial", evidence = ["src/sabnzbd/accounts.rs", "src/sabnzbd/accounts/tests.rs::an_account_at_a_new_host_is_added_enabled_under_a_name_nothing_holds", "src/sabnzbd/accounts/tests.rs::the_account_at_the_host_is_set_in_place_keeping_its_quota", "src/sabnzbd/accounts/tests.rs::a_connection_count_outside_the_range_is_refused_before_anything_is_asked"] },
   { id = "ARCH-R508", state = "done", evidence = ["src/adapter.rs::USENET_MINOR", "src/adapter/tests.rs::it_speaks_the_usenet_contract_and_names_the_release_its_recordings_were_taken_from", "tests/conformance.rs::the_adapter_says_it_speaks_each_contract_exactly_as_the_manifest_names_it"] },
+  { id = "ARCH-R988", state = "partial", evidence = ["tests/conformance.rs::every_case_the_manifest_declares_passes_the_judge_the_core_reads_recordings_with", "tests/conformance.rs::the_adapter_says_it_speaks_each_contract_exactly_as_the_manifest_names_it"] },
 ]
