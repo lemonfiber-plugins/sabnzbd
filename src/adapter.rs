@@ -19,13 +19,18 @@ pub const UPSTREAM: &str = "SABnzbd";
 
 include!(concat!(env!("OUT_DIR"), "/fronted.rs"));
 
-/// What this adapter says it is: the contract it speaks and the release it supports.
+/// The minor of `download.usenet@1` this adapter answers up to: `set_provider`'s.
+pub const USENET_MINOR: u32 = 1;
+
+/// What this adapter says it is: the contract it speaks, as `plugin.toml` names it, and the
+/// release it supports.
 #[must_use]
 pub fn about() -> About {
     About {
-        speaks: vec![lemonfiber_contract::spoken(
+        speaks: vec![lemonfiber_contract::spoken_at(
             download::usenet::CAPABILITY,
             download::usenet::MAJOR,
+            USENET_MINOR,
         )],
         upstream: UPSTREAM.to_owned(),
         releases: vec![Release {
