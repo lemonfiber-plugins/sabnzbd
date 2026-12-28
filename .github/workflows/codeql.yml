@@ -42,6 +42,6 @@ jobs:
     permissions:
       contents: read
       security-events: read
-    uses: lemonfiber/spec/.github/workflows/codeql-alerts.yml@d088fc7bdfd43b857cd8ca9c00bb7302b8f9e085 # v1.0.221
+    uses: lemonfiber/spec/.github/workflows/codeql-alerts.yml@148e3e1bde648f2af987d02f1a4b1741e6c835dd # v1.0.223
     with:
       analysis: ${{ needs.analyze.result }}
