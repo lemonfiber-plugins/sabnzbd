@@ -1,5 +1,5 @@
 """landing.py <adapter image>: a download added with no category lands below the data folder and is there after the container is made anew."""
-import binascii, json, os, pathlib, re, secrets, socketserver, subprocess, sys, tempfile, threading, time, tomllib, urllib.parse, urllib.request
+import binascii, json, os, pathlib, secrets, socketserver, subprocess, sys, tempfile, threading, time, tomllib, urllib.parse, urllib.request
 
 ADAPTER = sys.argv[1]
 HERE = pathlib.Path(tempfile.mkdtemp())
@@ -8,7 +8,8 @@ IMAGE = f"{SERVICE['image']}@{SERVICE['digest']}"
 STARTING = pathlib.Path("config/sabnzbd/sabnzbd.ini")
 LOOKS_WITHIN = 150
 NAME, WORD = "landing", secrets.token_hex(16)
-HOST = "172.30.0.1"
+FIRST, SECOND = "first.bin", "second.bin"
+NET = "landing"
 wrong = []
 
 
@@ -35,6 +36,15 @@ def ask(url, data=None, headers=None, opener=urllib.request.build_opener()):
     with opener.open(urllib.request.Request(url, data=data, headers=headers or {}), timeout=20) as answer: return answer.read().decode("utf-8", "replace")
 
 
+def gateway():
+    """Where a container of the network finds this machine."""
+    docker("network", "create", NET)
+    return docker("network", "inspect", "-f", "{{(index .IPAM.Config 0).Gateway}}", NET).stdout.strip()
+
+
+HOST = gateway()
+
+
 class Threads(socketserver.ThreadingMixIn, socketserver.TCPServer): allow_reuse_address = daemon_threads = True
 
 
@@ -43,25 +53,30 @@ PART = 400_000
 
 class News(socketserver.StreamRequestHandler):
     """A news server holding every article asked for, in yEnc."""
+    SAID = {"MODE": "200 reader", "GROUP": "211 1 1 1 alt.landing", "QUIT": "205 bye"}
+    CODES = {"ARTICLE": 220, "HEAD": 221, "BODY": 222, "STAT": 223}
+
+    def tell(self, line): self.wfile.write(line.encode() + b"\r\n")
+
     def handle(self):
-        def tell(line): self.wfile.write(line.encode() + b"\r\n")
-        tell("200 ready")
+        self.tell("200 ready")
         while line := self.rfile.readline():
-            word = line.decode("latin1").split() or [""]
-            verb, found = word[0].upper(), re.search(r"([\w.]+)-(\d+)@", word[-1])
-            if verb == "QUIT": return tell("205 bye")
-            if verb == "AUTHINFO": tell("381 more" if word[1].upper() == "USER" else "281 welcome")
-            elif verb == "MODE": tell("200 reader")
-            elif verb == "GROUP": tell(f"211 1 1 1 {word[1]}")
-            elif verb in ("ARTICLE", "BODY", "STAT", "HEAD") and found:
-                head = f"Subject: landing\r\nMessage-ID: {word[-1]}\r\n".encode()
-                code = {"ARTICLE": 220, "HEAD": 221, "BODY": 222, "STAT": 223}[verb]
-                tell(f"{code} 0 {word[-1]}")
-                if verb in ("ARTICLE", "HEAD"): self.wfile.write(head)
-                if verb == "ARTICLE": self.wfile.write(b"\r\n")
-                if verb in ("ARTICLE", "BODY"): self.wfile.write(article(found[1], int(found[2])))
-                if verb != "STAT": self.wfile.write(b".\r\n")
-            else: tell("500 not here")
+            words = line.decode("latin1").split() or [""]
+            verb = words[0].upper()
+            if verb in self.CODES: self.held(verb, words[-1])
+            elif verb == "AUTHINFO": self.tell("381 more" if words[1].upper() == "USER" else "281 welcome")
+            else: self.tell(self.SAID.get(verb, "500 not here"))
+            if verb == "QUIT": return
+
+    def held(self, verb, named):
+        title, _, number = named.strip("<>").partition("@")[0].rpartition("-")
+        if title not in PAYLOADS: return self.tell("430 no such article")
+        self.tell(f"{self.CODES[verb]} 0 {named}")
+        if verb == "STAT": return None
+        head = f"Subject: landing\r\nMessage-ID: {named}\r\n".encode() if verb in ("ARTICLE", "HEAD") else b""
+        body = article(title, int(number)) if verb in ("ARTICLE", "BODY") else b""
+        self.wfile.write(head + (b"\r\n" if head and body else b"") + body + b".\r\n")
+        return None
 
 
 def article(title, number):
@@ -83,7 +98,7 @@ def nzb(title):
             f'<groups><group>alt.landing</group></groups><segments>{held}</segments></file></nzb>').encode()
 
 
-PAYLOADS = {title: os.urandom(2_000_000) for title in ("first.bin", "second.bin")}
+PAYLOADS = {title: os.urandom(2_000_000) for title in (FIRST, SECOND)}
 SERVED = News, 18119
 
 
@@ -94,7 +109,7 @@ CHOSEN = [("complete_dir = /data/downloads/complete", "complete_dir = /data/mine
 
 
 def filled(text):
-    server = {"name": HOST, "displayname": HOST, "host": HOST, "port": 18119, "connections": 2, "enable": 1, "ssl": 0, "username": "landing", "password": "landing"}
+    server = {"name": HOST, "displayname": HOST, "host": HOST, "port": 18119, "connections": 2, "enable": 1, "ssl": 0, "username": NAME, "password": WORD}
     return text.replace("{{secret:upstream-key}}", WORD) + f"\n[servers]\n[[{HOST}]]\n" + "".join(f"{key} = {value}\n" for key, value in server.items())
 
 
@@ -113,7 +128,7 @@ class Stand:
 
     def start(self):
         docker("rm", "-f", self.name)
-        done = docker("run", "-d", "--name", self.name, "--network", "landing", "-p", f"127.0.0.1:{self.port}:8080", "-e", f"PUID={os.getuid()}", "-e", f"PGID={os.getgid()}", "-v", f"{self.config}:/config", "-v", f"{self.data}:/data", IMAGE)
+        done = docker("run", "-d", "--name", self.name, "--network", NET, "-p", f"127.0.0.1:{self.port}:8080", "-e", f"PUID={os.getuid()}", "-e", f"PGID={os.getgid()}", "-v", f"{self.config}:/config", "-v", f"{self.data}:/data", IMAGE)
         if done.returncode: raise SystemExit(done.stderr)
         if not until(self.folders, 120): raise SystemExit(f"{self.name} did not answer")
 
@@ -140,28 +155,27 @@ class Stand:
 
 
 def main():
-    docker("network", "create", "--subnet", "172.30.0.0/24", "landing")
     handler, port = SERVED
     threading.Thread(target=Threads(("0.0.0.0", port), handler).serve_forever, daemon=True).start()
 
     fresh = Stand("landing-fresh", 31001)
     verdict("a new install names folders below the data folder", fresh.folders() == BELOW, fresh.folders())
-    fresh.add("first.bin")
-    landed = until(lambda: fresh.finished("first.bin") and fresh.holds("first.bin"), 120)
+    fresh.add(FIRST)
+    landed = until(lambda: fresh.finished(FIRST) and fresh.holds(FIRST), 120)
     verdict("a download with no category lands in the data folder", bool(landed) and all(one.startswith("data/downloads/complete/") for one in landed), landed)
     fresh.start()
-    verdict("it is there after the container is made anew", bool(landed) and fresh.holds("first.bin") == landed, fresh.holds("first.bin"))
+    verdict("it is there after the container is made anew", bool(landed) and fresh.holds(FIRST) == landed, fresh.holds(FIRST))
 
     held = Stand("landing-held", 31002, OLD)
     verdict("an earlier install names the folders it was set up with", held.folders() == WAS, held.folders())
-    held.add("first.bin")
-    first = until(lambda: held.finished("first.bin") and held.holds("first.bin"), 120)
+    held.add(FIRST)
+    first = until(lambda: held.finished(FIRST) and held.holds(FIRST), 120)
     verdict("a download with no category lands beside its settings there", bool(first) and all(one.startswith("config/") for one in first), first)
     held.adapted()
     verdict("the adapter changes them", until(lambda: held.folders() == BELOW, LOOKS_WITHIN), held.folders())
-    verdict("what was downloaded before is not moved", bool(first) and held.holds("first.bin") == first, held.holds("first.bin"))
-    held.add("second.bin")
-    landed = until(lambda: held.finished("second.bin") and held.holds("second.bin"), 120)
+    verdict("what was downloaded before is not moved", bool(first) and held.holds(FIRST) == first, held.holds(FIRST))
+    held.add(SECOND)
+    landed = until(lambda: held.finished(SECOND) and held.holds(SECOND), 120)
     verdict("what is added after that lands in the data folder", bool(landed) and all(one.startswith("data/downloads/complete/") for one in landed), landed)
 
     chosen = Stand("landing-chosen", 31003, CHOSEN)
@@ -176,5 +190,5 @@ finally:
     for one in ("fresh", "held", "chosen"):
         if wrong: print(docker("logs", "--tail", "40", f"landing-{one}-adapter").stderr.replace(WORD, "<withheld>"))
         docker("rm", "-f", f"landing-{one}-adapter", f"landing-{one}")
-    docker("network", "rm", "landing")
+    docker("network", "rm", NET)
 sys.exit(1 if wrong else 0)
