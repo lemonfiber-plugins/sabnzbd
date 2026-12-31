@@ -45,6 +45,22 @@ fronts      = "sabnzbd"
 provides    = ["download.usenet"]
 upstream    = { api_key = { secret = "upstream-key" } }
 
+[service.offers."download.usenet@1"]
+operations = [
+  "accounts",
+  "file_under",
+  "filed",
+  "moved",
+  "moving",
+  "pulling",
+  "restrain",
+  "resume",
+  "set_provider",
+  "stop",
+  "throttled",
+  "transfers",
+]
+
 [[secret]]
 id     = "upstream-key"
 of     = "sabnzbd"

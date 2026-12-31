@@ -19,11 +19,12 @@ starting `sabnzbd.ini` and into the adapter's `upstream.json`, and hands it to
 nothing else.
 
 A download you add yourself, without a category, lands in `downloads/complete`
-in your data folder, and is unfinished in `downloads/incomplete` until then.
-SABnzbd keeps a folder you chose instead: change it in its settings, under
-Folders. Where it still uses the folder it was first set up with, in its
-configuration directory, the adapter changes that once its queue is empty, and
-moves nothing that is already downloaded.
+in your data folder, and is unfinished in `downloads/incomplete` until then. To
+have other folders, change them in SABnzbd's settings, under Folders; the
+adapter leaves a folder you chose as it is. Where SABnzbd still names the
+folders in its configuration directory, the adapter sets these in their place
+once its queue is empty. What is already downloaded there stays there: move it
+yourself if you want it elsewhere.
 
 ## What is here
 
