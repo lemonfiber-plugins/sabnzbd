@@ -55,3 +55,16 @@ jobs:
             echo "::error::the image started without being able to read the plugin's key as its own user"
             exit 1
           fi
+
+  lands-in-data:
+    name: A download with no category lands in the data folder
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The adapter, built from this tree
+        run: docker build -q -t landing-adapter:check .
+      - name: A new install, an earlier one and one with folders of its own
+        run: python3 -I .github/landing/landing.py landing-adapter:check

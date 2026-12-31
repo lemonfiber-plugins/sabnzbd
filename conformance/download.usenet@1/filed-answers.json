@@ -6,12 +6,12 @@
     "status": 200,
     "headers": {"content-type": "application/json"},
     "json": [
-      {"category": "movies", "folder": "/config/Downloads/complete/movies"},
-      {"category": "tv", "folder": "/config/Downloads/complete/tv"},
-      {"category": "audio", "folder": "/config/Downloads/complete/audio"},
-      {"category": "software", "folder": "/config/Downloads/complete/software"},
-      {"category": "music", "folder": "/config/Downloads/complete/music"},
-      {"category": "books", "folder": "/config/Downloads/complete/books"}
+      {"category": "movies", "folder": "/data/downloads/complete/movies"},
+      {"category": "tv", "folder": "/data/downloads/complete/tv"},
+      {"category": "audio", "folder": "/data/downloads/complete/audio"},
+      {"category": "software", "folder": "/data/downloads/complete/software"},
+      {"category": "music", "folder": "/data/downloads/complete/music"},
+      {"category": "books", "folder": "/data/downloads/complete/books"}
     ]
   }
 }
