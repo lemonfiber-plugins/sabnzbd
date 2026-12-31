@@ -5,8 +5,10 @@ use std::sync::Arc;
 
 use lemonfiber_adapter_kit::credential::Holding;
 use lemonfiber_adapter_kit::endpoint::{form_encoded, Endpoint};
-use lemonfiber_ports::http::{Http, Method, Request};
+use lemonfiber_ports::http::{Http, Method, Request, Response};
 use lemonfiber_ports::service::Failure;
+
+use refusal::Refusal;
 
 mod accounts;
 mod fetching;
@@ -14,11 +16,14 @@ mod filing;
 mod landing;
 mod metering;
 mod queue;
+mod refusal;
 mod scheduling;
 mod throttling;
 
 /// What every failure is blamed on.
 pub const SERVICE: &str = "sabnzbd";
+
+const REFUSED: u16 = 403;
 
 const KEY_FIELD: &str = "apikey";
 
@@ -58,6 +63,7 @@ const FORM: &str = "application/x-www-form-urlencoded";
 pub struct Sabnzbd {
     endpoint: Endpoint,
     held: Arc<dyn Holding>,
+    refusal: Refusal,
 }
 
 impl Sabnzbd {
@@ -67,6 +73,7 @@ impl Sabnzbd {
         Self {
             endpoint: Endpoint::new(http, base, SERVICE),
             held,
+            refusal: Refusal::default(),
         }
     }
 
@@ -86,6 +93,22 @@ impl Sabnzbd {
         })
     }
 
+    fn is_refused(&self) -> bool {
+        self.held
+            .key()
+            .is_ok_and(|key| self.refusal.is(key.as_str()))
+    }
+
+    async fn sent(&self, request: &Request, key: &str) -> Result<Response, Failure> {
+        let response = self.endpoint.send(request).await?;
+        if response.status == REFUSED {
+            self.refusal.keep(key);
+        } else if response.is_success() {
+            self.refusal.forget();
+        }
+        Ok(response)
+    }
+
     async fn read<T: serde::de::DeserializeOwned>(
         &self,
         mode: &str,
@@ -97,7 +120,7 @@ impl Sabnzbd {
         asked.extend_from_slice(fields);
         asked.extend([OUTPUT, (KEY_FIELD, key.as_str())]);
         let request = get(self.endpoint.url(&format!("/api?{}", form_encoded(&asked))));
-        let response = self.endpoint.send(&request).await?;
+        let response = self.sent(&request, &key).await?;
         self.endpoint.decode(&response, whenever)
     }
 
@@ -108,7 +131,7 @@ impl Sabnzbd {
         let request = get(self
             .endpoint
             .url(&format!("/config/{path}?{}", form_encoded(&asked))));
-        let response = self.endpoint.send(&request).await?;
+        let response = self.sent(&request, &key).await?;
         self.endpoint.expect_success(&response)
     }
 
@@ -130,7 +153,7 @@ impl Sabnzbd {
             pinned: None,
             deadline: None,
         };
-        let response = self.endpoint.send(&request).await?;
+        let response = self.sent(&request, &key).await?;
         let wrote: Answered = self.endpoint.decode(&response, whenever)?;
         if wrote.status {
             Ok(())

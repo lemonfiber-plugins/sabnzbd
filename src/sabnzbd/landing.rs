@@ -86,10 +86,15 @@ impl Sabnzbd {
         Ok(false)
     }
 
-    /// Look at where downloads land `after` each wait, until nothing is left to change.
+    /// Look at where downloads land `after` each wait, until nothing is left to change. A key
+    /// SABnzbd refused is not presented again for it: not until another one is held, or
+    /// SABnzbd took it from somebody else who asked.
     pub async fn landing(&self, after: Duration) {
         loop {
             tokio::time::sleep(after).await;
+            if self.is_refused() {
+                continue;
+            }
             if matches!(self.land_in_data().await, Ok(true)) {
                 return;
             }
