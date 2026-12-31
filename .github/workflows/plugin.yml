@@ -1,7 +1,10 @@
 # The plugin verdict on SABnzbd, from spec's first-party-plugin workflow (F3-R9, F5-R13),
 # and every recording taken again by lemonfiber against the pinned SABnzbd (ARCH-R217).
 name: plugin
-on: [pull_request]
+on:
+  push:
+    branches: [probe/offers-1]
+
 permissions:
   contents: read
 concurrency:

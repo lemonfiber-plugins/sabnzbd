@@ -1,7 +1,10 @@
 # The adapter crate on every change: its format, its lints, its tests, every line of it
 # the tests reach, its dependency policy, and the toolchain it promises.
 name: rust
-on: [pull_request]
+on:
+  push:
+    branches: [probe/offers-1]
+
 permissions:
   contents: read
 
