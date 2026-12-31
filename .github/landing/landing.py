@@ -8,7 +8,7 @@ IMAGE = f"{SERVICE['image']}@{SERVICE['digest']}"
 STARTING = pathlib.Path("config/sabnzbd/sabnzbd.ini")
 LOOKS_WITHIN = 150
 NAME, WORD = "landing", secrets.token_hex(16)
-FIRST, SECOND = "first.bin", "second.bin"
+FIRST, SECOND = "First.Download.2026.mkv", "Second.Download.2026.mkv"
 NET = "landing"
 wrong = []
 
@@ -135,11 +135,13 @@ class Stand:
     def adapted(self):
         """The adapter in front of it, as lemonfiber runs it."""
         (self.keys / "lemonfiber.key").write_text(secrets.token_hex(16)); (self.keys / "upstream.json").write_text(json.dumps({"api_key": WORD}))
-        docker("run", "-d", "--name", f"{self.name}-adapter", "--network", f"container:{self.name}", "--user", f"{os.getuid()}:{os.getgid()}", "--read-only", "--cap-drop", "ALL", "-v", f"{self.keys}:/config:ro", ADAPTER, "--upstream", "http://127.0.0.1:8080")
+        docker("run", "-d", "--name", f"{self.name}-adapter", "--network", NET, "--add-host", f"sabnzbd:{self.address()}", "--user", f"{os.getuid()}:{os.getgid()}", "--read-only", "--cap-drop", "ALL", "-v", f"{self.keys}:/config:ro", ADAPTER)
 
     def holds(self, title):
         """Every place below the service's mounts that holds `title` whole."""
         return sorted(str(one.relative_to(HERE / self.name)) for one in (HERE / self.name).rglob("*") if one.is_file() and one.stat().st_size == len(PAYLOADS[title]) and one.read_bytes() == PAYLOADS[title])
+
+    def address(self): return docker("inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", self.name).stdout.strip()
 
     def asked(self, mode, data=None, headers=None, **fields):
         return json.loads(ask(f"http://127.0.0.1:{self.port}/api?" + urllib.parse.urlencode({"mode": mode, "output": "json", "apikey": WORD, **fields}), data, headers))
