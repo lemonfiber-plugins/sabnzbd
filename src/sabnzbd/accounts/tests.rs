@@ -302,7 +302,7 @@ async fn an_account_at_a_new_host_is_added_enabled_under_a_name_nothing_holds() 
 }
 
 #[tokio::test]
-async fn a_client_that_will_not_take_it_is_a_refusal_in_its_own_words() {
+async fn a_client_that_will_not_take_it_is_a_refusal_that_says_so() {
     let (sabnzbd, _) = client(vec![
         (200, ONE_SERVER),
         (200, r#"{"status":false,"error":"Configuration locked"}"#),
@@ -310,7 +310,7 @@ async fn a_client_that_will_not_take_it_is_a_refusal_in_its_own_words() {
     let set = sabnzbd.set_provider(&login("news.provider.test"), 12).await;
     assert!(
         matches!(&set, Err(Failure::Refused { detail, .. })
-            if detail == "the Usenet account could not be set: Configuration locked"),
+            if detail.starts_with("the Usenet account could not be set")),
         "{set:?}"
     );
 }
@@ -382,15 +382,25 @@ async fn a_second_call_with_the_same_login_sets_that_login_on_the_same_account_a
 #[tokio::test]
 async fn what_is_refused_names_neither_the_username_nor_the_password() {
     for refusing in [
-        (500, "broken"),
-        (200, r#"{"status":false,"error":"Configuration locked"}"#),
+        (500, "could not save someone / the password&more"),
+        (500, "username=someone&password=the+password%26more"),
+        (
+            200,
+            r#"{"status":false,"error":"could not save someone / the password&more"}"#,
+        ),
+        (
+            200,
+            r#"{"status":false,"error":"username=someone&password=the+password%26more"}"#,
+        ),
     ] {
         let (sabnzbd, http) = client(vec![(200, ONE_SERVER), refusing]);
         let set = sabnzbd.set_provider(&login("news.provider.test"), 12).await;
         assert!(set.is_err() && posted(&http).is_some());
         let said = format!("{set:?}");
         assert!(
-            !said.contains("someone") && !said.contains("the password"),
+            ["someone", "the password", "the+password"]
+                .iter()
+                .all(|one| !said.contains(one)),
             "{said}"
         );
     }

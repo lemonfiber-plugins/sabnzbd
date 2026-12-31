@@ -158,9 +158,7 @@ impl Sabnzbd {
         if wrote.status {
             Ok(())
         } else {
-            Err(self
-                .endpoint
-                .refused(&format!("{whenever}: {}", wrote.error.trim())))
+            Err(self.endpoint.refused(whenever))
         }
     }
 
@@ -196,8 +194,6 @@ fn get(url: String) -> Request {
 struct Answered {
     #[serde(default = "answered")]
     status: bool,
-    #[serde(default)]
-    error: String,
 }
 
 const fn answered() -> bool {

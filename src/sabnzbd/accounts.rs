@@ -128,6 +128,9 @@ const fn in_rotation() -> bool {
     true
 }
 
+const NOT_TAKEN: &str = "the Usenet account could not be set, and what the client answered is \
+                         left out, since it may name the login";
+
 #[async_trait]
 impl UsenetAccounts for Sabnzbd {
     async fn accounts(&self) -> Result<Vec<UsenetAccount>, Failure> {
@@ -158,7 +161,28 @@ impl UsenetAccounts for Sabnzbd {
     }
 
     async fn set_provider(&self, login: &ProviderLogin, connections: u32) -> Result<(), Failure> {
-        provide(self, login, connections).await
+        if !PROVIDER_CONNECTIONS.contains(&connections) {
+            return Err(self.endpoint.refused(&format!(
+                "connections is {connections}, and an account is given {} to {}",
+                PROVIDER_CONNECTIONS.start(),
+                PROVIDER_CONNECTIONS.end()
+            )));
+        }
+        self.key()?;
+        provide(self, login, connections)
+            .await
+            .map_err(without_its_words)
+    }
+}
+
+/// `failure` without what SABnzbd answered, which may name the login it was handed.
+fn without_its_words(failure: Failure) -> Failure {
+    match failure {
+        Failure::Refused { service, .. } => Failure::Refused {
+            service,
+            detail: NOT_TAKEN.to_owned(),
+        },
+        other => other,
     }
 }
 
@@ -167,13 +191,6 @@ async fn provide(
     login: &ProviderLogin,
     connections: u32,
 ) -> Result<(), Failure> {
-    if !PROVIDER_CONNECTIONS.contains(&connections) {
-        return Err(sabnzbd.endpoint.refused(&format!(
-            "connections is {connections}, and an account is given {} to {}",
-            PROVIDER_CONNECTIONS.start(),
-            PROVIDER_CONNECTIONS.end()
-        )));
-    }
     let configured: Configured = sabnzbd
         .read(
             GET_CONFIG,
