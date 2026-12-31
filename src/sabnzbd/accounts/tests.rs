@@ -344,3 +344,54 @@ async fn a_set_answered_with_an_error_status_is_its_refusal() {
     let set = sabnzbd.set_provider(&login("news.provider.test"), 12).await;
     assert!(matches!(set, Err(Failure::Refused { .. })), "{set:?}");
 }
+
+#[tokio::test]
+async fn a_second_call_with_the_same_login_sets_that_login_on_the_same_account_and_nothing_else() {
+    let (sabnzbd, http) = client(vec![
+        (200, r#"{"config":{"servers":[]}}"#),
+        (200, SET),
+        (
+            200,
+            r#"{"config":{"servers":[{"name":"news.provider.test","host":"news.provider.test","port":563,"ssl":1,"username":"someone","quota":""}]}}"#,
+        ),
+        (200, SET),
+    ]);
+    for _ in 0..2 {
+        let set = sabnzbd.set_provider(&login("news.provider.test"), 12).await;
+        assert!(set.is_ok(), "{set:?}");
+    }
+    let sent: Vec<Option<String>> = http
+        .requests()
+        .into_iter()
+        .filter(|one| one.method == Method::Post)
+        .map(|one| one.body)
+        .collect();
+    let a_login = "mode=set_config&section=servers&host=news.provider.test&port=563&ssl=1\
+                   &username=someone&password=the+password%26more&keyword=news.provider.test";
+    assert_eq!(
+        sent,
+        [
+            Some(format!(
+                "{a_login}&enable=1&connections=12&output=json&apikey={KEY}"
+            )),
+            Some(format!("{a_login}&quota=&output=json&apikey={KEY}")),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn what_is_refused_names_neither_the_username_nor_the_password() {
+    for refusing in [
+        (500, "broken"),
+        (200, r#"{"status":false,"error":"Configuration locked"}"#),
+    ] {
+        let (sabnzbd, http) = client(vec![(200, ONE_SERVER), refusing]);
+        let set = sabnzbd.set_provider(&login("news.provider.test"), 12).await;
+        assert!(set.is_err() && posted(&http).is_some());
+        let said = format!("{set:?}");
+        assert!(
+            !said.contains("someone") && !said.contains("the password"),
+            "{said}"
+        );
+    }
+}

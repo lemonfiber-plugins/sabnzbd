@@ -1,22 +1,24 @@
 # What this repository implements, one row per requirement (OPS-R74).
 #
-# `done` means the requirement is met in full by what is here, `partial` that this
-# repository holds its part and the rest lives elsewhere, `open` that nothing here
-# meets it yet. The release gate and the no-stubs gate read this file; a pull
-# request that changes whether a requirement is met changes its row.
+# `done` means this repository's share of the requirement is finished, `partial` that
+# its share is started and not finished, `open` that nothing here meets it yet. A
+# requirement is met only where a searched repository records it `done` and none
+# records it `partial` or `open` (ADR-0065). The release gate and the no-stubs gate
+# read this file; a pull request that changes whether a requirement is met changes its
+# row.
 #
 # Writing the adapter's key and its upstream's credential, running it as the operator,
 # and embedding this plugin in the default bundle are the core's.
 
 requirement = [
-  { id = "ARCH-R391", state = "partial", evidence = ["src/sabnzbd/queue.rs", "src/sabnzbd/queue/tests.rs::each_slot_names_its_id_category_state_and_when_it_was_added"] },
-  { id = "F14-R6", state = "partial", evidence = ["src/adapter.rs", "tests/conformance.rs::every_case_the_manifest_declares_passes_the_judge_the_core_reads_recordings_with"] },
-  { id = "F14-R13", state = "partial", evidence = ["src/adapter.rs", "tests/conformance.rs::the_adapter_names_the_release_and_digest_its_recordings_were_taken_from"] },
-  { id = "F14-R15", state = "partial", evidence = ["Cargo.toml", "Dockerfile", ".github/workflows/release.yml"] },
-  { id = "F14-R27", state = "partial", evidence = ["Dockerfile", ".github/workflows/adapter.yml"] },
-  { id = "F14-R28", state = "partial", evidence = ["src/main.rs", "src/adapter.rs"] },
-  { id = "ARCH-R927", state = "partial", evidence = ["src/sabnzbd/accounts.rs", "src/sabnzbd/accounts/tests.rs::each_account_says_where_and_as_whom_it_is_reached", "src/sabnzbd/accounts/tests.rs::the_account_at_the_host_is_set_in_place_keeping_its_quota", "src/sabnzbd/accounts/tests.rs::an_account_at_a_new_host_is_added_enabled_under_a_name_nothing_holds", "src/sabnzbd/accounts/tests.rs::a_client_that_will_not_take_it_is_a_refusal_in_its_own_words", "src/sabnzbd/accounts/tests.rs::nothing_is_set_where_the_accounts_cannot_be_read", "src/sabnzbd/accounts/tests.rs::a_set_answered_with_an_error_status_is_its_refusal", "conformance/download.usenet@1/set_provider-answers.json"] },
-  { id = "ARCH-R944", state = "partial", evidence = ["src/sabnzbd/accounts.rs", "src/sabnzbd/accounts/tests.rs::an_account_at_a_new_host_is_added_enabled_under_a_name_nothing_holds", "src/sabnzbd/accounts/tests.rs::the_account_at_the_host_is_set_in_place_keeping_its_quota", "src/sabnzbd/accounts/tests.rs::a_connection_count_outside_the_range_is_refused_before_anything_is_asked"] },
+  { id = "ARCH-R391", state = "done", evidence = ["src/sabnzbd/queue.rs", "src/sabnzbd/queue/tests.rs::each_slot_names_its_id_category_state_and_when_it_was_added", "src/sabnzbd/queue/tests.rs::every_status_of_a_queued_job_is_said_in_the_contract_s_words"] },
+  { id = "F14-R6", state = "done", evidence = ["src/adapter.rs", "tests/conformance.rs::every_case_the_manifest_declares_passes_the_judge_the_core_reads_recordings_with"] },
+  { id = "F14-R13", state = "done", evidence = ["src/adapter.rs", "tests/conformance.rs::the_adapter_names_the_release_and_digest_its_recordings_were_taken_from"] },
+  { id = "F14-R15", state = "done", evidence = ["Cargo.toml", "Dockerfile", ".github/workflows/plugin.yml"] },
+  { id = "F14-R27", state = "done", evidence = ["Dockerfile", ".github/workflows/adapter.yml", ".github/landing/landing.py"] },
+  { id = "F14-R28", state = "done", evidence = ["src/main.rs", ".github/landing/landing.py"] },
+  { id = "ARCH-R927", state = "done", evidence = ["src/sabnzbd/accounts.rs", "src/sabnzbd/accounts/tests.rs::each_account_says_where_and_as_whom_it_is_reached", "src/sabnzbd/accounts/tests.rs::the_account_at_the_host_is_set_in_place_keeping_its_quota", "src/sabnzbd/accounts/tests.rs::an_account_at_a_new_host_is_added_enabled_under_a_name_nothing_holds", "src/sabnzbd/accounts/tests.rs::a_client_that_will_not_take_it_is_a_refusal_in_its_own_words", "src/sabnzbd/accounts/tests.rs::nothing_is_set_where_the_accounts_cannot_be_read", "src/sabnzbd/accounts/tests.rs::a_set_answered_with_an_error_status_is_its_refusal", "conformance/download.usenet@1/set_provider-answers.json", "src/sabnzbd/accounts/tests.rs::a_second_call_with_the_same_login_sets_that_login_on_the_same_account_and_nothing_else", "src/sabnzbd/accounts/tests.rs::what_is_refused_names_neither_the_username_nor_the_password"] },
+  { id = "ARCH-R944", state = "done", evidence = ["src/sabnzbd/accounts.rs", "src/sabnzbd/accounts/tests.rs::an_account_at_a_new_host_is_added_enabled_under_a_name_nothing_holds", "src/sabnzbd/accounts/tests.rs::the_account_at_the_host_is_set_in_place_keeping_its_quota", "src/sabnzbd/accounts/tests.rs::a_connection_count_outside_the_range_is_refused_before_anything_is_asked"] },
   { id = "ARCH-R508", state = "done", evidence = ["src/adapter.rs::USENET_MINOR", "src/adapter/tests.rs::it_speaks_the_usenet_contract_and_names_the_release_its_recordings_were_taken_from", "tests/conformance.rs::the_adapter_says_it_speaks_each_contract_exactly_as_the_manifest_names_it"] },
   { id = "ARCH-R988", state = "done", evidence = ["tests/conformance.rs::every_case_the_manifest_declares_passes_the_judge_the_core_reads_recordings_with", "tests/conformance.rs::the_adapter_says_it_speaks_each_contract_exactly_as_the_manifest_names_it"] },
   { id = "ARCH-R1126", state = "done", evidence = ["src/sabnzbd/landing.rs", "src/sabnzbd/landing/tests.rs::the_folders_beside_its_settings_become_ones_below_the_data_folder_and_are_read_back", "src/sabnzbd/landing/tests.rs::a_folder_somebody_chose_stays_and_the_other_one_is_still_changed", "src/sabnzbd/landing/tests.rs::nothing_is_changed_while_anything_is_in_the_queue", ".github/landing/landing.py"] },
