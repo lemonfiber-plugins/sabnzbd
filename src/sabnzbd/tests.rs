@@ -86,3 +86,13 @@ async fn a_key_sabnzbd_refuses_is_unauthorised_and_blamed_on_it() {
         Err(Failure::Unauthorised { service }) if service == "sabnzbd"
     ));
 }
+
+#[tokio::test]
+async fn an_answer_that_is_no_success_repeats_no_key() {
+    for status in [400, 403, 500] {
+        let (sabnzbd, http) = client(vec![(status, "no such page: /api?apikey=the-key")]);
+        let said = format!("{:?}", sabnzbd.pulling().await);
+        assert_eq!(http.requests().len(), 1, "{status}");
+        assert!(!said.contains(KEY), "{said}");
+    }
+}

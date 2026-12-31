@@ -106,7 +106,7 @@ impl Sabnzbd {
         } else if response.is_success() {
             self.refusal.forget();
         }
-        Ok(response)
+        Ok(without_its_words(response))
     }
 
     async fn read<T: serde::de::DeserializeOwned>(
@@ -204,6 +204,15 @@ const fn answered() -> bool {
 struct Wrote {
     #[serde(default)]
     status: bool,
+}
+
+/// `response`, its body left out where it is no success: every request carries the key, which
+/// such an answer may repeat.
+fn without_its_words(mut response: Response) -> Response {
+    if !response.is_success() {
+        response.body.clear();
+    }
+    response
 }
 
 #[cfg(test)]
