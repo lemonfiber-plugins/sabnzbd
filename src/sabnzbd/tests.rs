@@ -57,7 +57,7 @@ async fn without_a_key_nothing_is_asked_and_the_refusal_says_why() {
         .await;
     assert!(
         matches!(&refused, Err(Failure::Refused { detail, .. })
-            if detail == "this adapter holds no key for SABnzbd: upstream.json could not be read: not found"),
+            if detail.contains("the key lemonfiber keeps for SABnzbd in upstream.json")),
         "{refused:?}"
     );
     assert!(http.requests().is_empty());

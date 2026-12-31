@@ -25,7 +25,11 @@ pub const SERVICE: &str = "sabnzbd";
 
 const REFUSED: u16 = 403;
 
-const NO_KEY: &str = "this adapter holds no key for SABnzbd";
+const NO_KEY: &str =
+    "this adapter could not read the key lemonfiber keeps for SABnzbd in upstream.json";
+
+/// What SABnzbd says where its settings are locked against every change.
+const LOCKED: &str = "Configuration locked";
 
 const KEY_FIELD: &str = "apikey";
 
@@ -89,10 +93,9 @@ impl Sabnzbd {
     }
 
     fn key(&self) -> Result<String, Failure> {
-        self.held.key().map_err(|why| {
-            self.endpoint
-                .refused_after(NO_KEY, &self.endpoint.refused(&why))
-        })
+        self.held
+            .key()
+            .map_err(|_| self.endpoint.refused_itself(NO_KEY))
     }
 
     fn is_refused(&self) -> bool {
@@ -160,7 +163,7 @@ impl Sabnzbd {
         if wrote.status {
             Ok(())
         } else {
-            Err(self.endpoint.refused_itself(whenever))
+            Err(self.endpoint.refused_for(whenever, &wrote.error, &[LOCKED]))
         }
     }
 
@@ -196,6 +199,8 @@ fn get(url: String) -> Request {
 struct Answered {
     #[serde(default = "answered")]
     status: bool,
+    #[serde(default)]
+    error: String,
 }
 
 const fn answered() -> bool {

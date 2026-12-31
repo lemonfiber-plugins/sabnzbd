@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use async_trait::async_trait;
+use lemonfiber_adapter_kit::guarding::Part;
 use lemonfiber_manifest::Date;
 use lemonfiber_ports::service::{
     Failure, ProviderAt, ProviderLogin, Recorded, Standing, UsenetAccount, UsenetAccounts,
@@ -128,7 +129,7 @@ const fn in_rotation() -> bool {
     true
 }
 
-const CONNECTIONS_OUTSIDE: &str = "connections is not a number an account is given";
+const NO_HOST: &str = "the login names no host, so no Usenet account was set";
 
 #[async_trait]
 impl UsenetAccounts for Sabnzbd {
@@ -161,7 +162,17 @@ impl UsenetAccounts for Sabnzbd {
 
     async fn set_provider(&self, login: &ProviderLogin, connections: u32) -> Result<(), Failure> {
         if !PROVIDER_CONNECTIONS.contains(&connections) {
-            return Err(self.endpoint.refused_itself(CONNECTIONS_OUTSIDE));
+            return Err(self.endpoint.refused_saying(&[
+                Part::Own("connections is "),
+                Part::Number(connections.into()),
+                Part::Own(", and an account is given "),
+                Part::Number((*PROVIDER_CONNECTIONS.start()).into()),
+                Part::Own(" to "),
+                Part::Number((*PROVIDER_CONNECTIONS.end()).into()),
+            ]));
+        }
+        if login.host.trim().is_empty() {
+            return Err(self.endpoint.refused_itself(NO_HOST));
         }
         provide(self, login, connections).await
     }

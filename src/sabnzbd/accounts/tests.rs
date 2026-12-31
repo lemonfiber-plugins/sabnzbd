@@ -314,7 +314,7 @@ async fn a_client_that_will_not_take_it_is_a_refusal_that_says_so() {
     let set = sabnzbd.set_provider(&login("news.provider.test"), 12).await;
     assert!(
         matches!(&set, Err(Failure::Refused { detail, .. })
-            if detail.starts_with("the Usenet account could not be set")),
+            if detail == "the Usenet account could not be set: Configuration locked"),
         "{set:?}"
     );
 }
@@ -327,7 +327,20 @@ async fn a_connection_count_outside_the_range_is_refused_before_anything_is_aske
             .set_provider(&login("news.provider.test"), outside)
             .await;
         assert!(
-            matches!(&set, Err(Failure::Refused { detail, .. }) if detail.contains("connections")),
+            matches!(&set, Err(Failure::Refused { detail, .. }) if detail.contains("an account is given 1 to 500")),
+            "{set:?}"
+        );
+        assert!(asked(&http).is_empty() && posted(&http).is_none());
+    }
+}
+
+#[tokio::test]
+async fn a_login_that_names_no_host_is_refused_before_anything_is_asked() {
+    for host in ["", " "] {
+        let (sabnzbd, http) = client(vec![(200, AT_HOSTS), (200, SET)]);
+        let set = sabnzbd.set_provider(&login(host), 12).await;
+        assert!(
+            matches!(&set, Err(Failure::Refused { detail, .. }) if detail.contains("no host")),
             "{set:?}"
         );
         assert!(asked(&http).is_empty() && posted(&http).is_none());
