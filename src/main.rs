@@ -2,12 +2,15 @@
 
 use std::process::ExitCode;
 use std::sync::Arc;
+use std::time::Duration;
 
 use lemonfiber_adapter_kit::credential::Upstream;
 use lemonfiber_adapter_kit::settings::{asked, Asked, Settings};
 use lemonfiber_adapter_kit::web::Web;
 use lemonfiber_contract::adapter::about_path;
 use sabnzbd_adapter::sabnzbd::Sabnzbd;
+
+const LOOKS_AFTER: Duration = Duration::from_secs(60);
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -32,20 +35,22 @@ async fn serve(settings: &Settings) -> Result<(), String> {
         return Err("the plugin's key is empty".to_owned());
     }
     let web = Web::new().map_err(|why| format!("no HTTP client could be made: {why}"))?;
-    let sabnzbd = Sabnzbd::new(
+    let sabnzbd = Arc::new(Sabnzbd::new(
         Arc::new(web),
         settings.upstream.clone(),
         Arc::new(Upstream::in_directory(
             &settings.configuration,
             sabnzbd_adapter::adapter::API_KEY,
         )),
-    );
+    ));
     let listener = tokio::net::TcpListener::bind(&settings.listen)
         .await
         .map_err(|why| format!("{} could not be listened on: {why}", settings.listen))?;
     eprintln!("sabnzbd-adapter: answering on {}", settings.listen);
+    let landing = Arc::clone(&sabnzbd);
+    tokio::spawn(async move { landing.landing(LOOKS_AFTER).await });
     lemonfiber_adapter_kit::serving(
-        sabnzbd_adapter::adapter::kit(key, Arc::new(sabnzbd)),
+        sabnzbd_adapter::adapter::kit(key, sabnzbd),
         listener,
         stopped(),
     )

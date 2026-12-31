@@ -2,11 +2,9 @@ use async_trait::async_trait;
 use lemonfiber_ports::service::{Failure, Filed, Filing};
 use serde::Deserialize;
 
-use super::{Sabnzbd, FULLSTATUS, GET_CONFIG, KEYWORD, SECTION, SKIP_DASHBOARD};
+use super::{Sabnzbd, FULLSTATUS, GET_CONFIG, KEYWORD, SECTION, SET_CONFIG, SKIP_DASHBOARD};
 
 const UNCATEGORISED: &str = "*";
-
-const SET_CONFIG: &str = "set_config";
 
 const CATEGORIES: &str = "categories";
 

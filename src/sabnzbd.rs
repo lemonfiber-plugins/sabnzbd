@@ -11,6 +11,7 @@ use lemonfiber_ports::service::Failure;
 mod accounts;
 mod fetching;
 mod filing;
+mod landing;
 mod metering;
 mod queue;
 mod scheduling;
@@ -32,6 +33,8 @@ const QUEUE: &str = "queue";
 const KILOBYTE: u64 = 1024;
 
 const GET_CONFIG: &str = "get_config";
+
+const SET_CONFIG: &str = "set_config";
 
 const SERVER_STATS: &str = "server_stats";
 

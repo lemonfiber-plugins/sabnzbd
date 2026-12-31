@@ -19,8 +19,9 @@ pub const UPSTREAM: &str = "SABnzbd";
 
 include!(concat!(env!("OUT_DIR"), "/fronted.rs"));
 
-/// The minor of `download.usenet@1` this adapter answers up to: `set_provider`'s.
-pub const USENET_MINOR: u32 = 1;
+/// The minor of `download.usenet@1` this adapter answers up to: that of the
+/// id, category, state and time each item of `transfers` carries.
+pub const USENET_MINOR: u32 = 2;
 
 /// What this adapter says it is: the contract it speaks, as `plugin.toml` names it, and the
 /// release it supports.

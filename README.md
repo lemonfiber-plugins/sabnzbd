@@ -18,6 +18,13 @@ lemonfiber mints the key SABnzbd answers its API to, writes it into SABnzbd's
 starting `sabnzbd.ini` and into the adapter's `upstream.json`, and hands it to
 nothing else.
 
+A download you add yourself, without a category, lands in `downloads/complete`
+in your data folder, and is unfinished in `downloads/incomplete` until then.
+SABnzbd keeps a folder you chose instead: change it in its settings, under
+Folders. Where it still uses the folder it was first set up with, in its
+configuration directory, the adapter changes that once its queue is empty, and
+moves nothing that is already downloaded.
+
 ## What is here
 
 | Path | What it is |
