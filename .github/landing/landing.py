@@ -135,7 +135,7 @@ class Stand:
     def adapted(self):
         """The adapter in front of it, as lemonfiber runs it."""
         (self.keys / "lemonfiber.key").write_text(secrets.token_hex(16)); (self.keys / "upstream.json").write_text(json.dumps({"api_key": WORD}))
-        docker("run", "-d", "--name", f"{self.name}-adapter", "--network", f"container:{self.name}", "--user", f"{os.getuid()}:{os.getgid()}", "--read-only", "--cap-drop", "ALL", "-v", f"{self.keys}:/config:ro", ADAPTER)
+        docker("run", "-d", "--name", f"{self.name}-adapter", "--network", f"container:{self.name}", "--user", f"{os.getuid()}:{os.getgid()}", "--read-only", "--cap-drop", "ALL", "-v", f"{self.keys}:/config:ro", ADAPTER, "--upstream", "http://127.0.0.1:8080")
 
     def holds(self, title):
         """Every place below the service's mounts that holds `title` whole."""
