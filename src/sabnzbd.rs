@@ -25,6 +25,8 @@ pub const SERVICE: &str = "sabnzbd";
 
 const REFUSED: u16 = 403;
 
+const NO_KEY: &str = "this adapter holds no key for SABnzbd";
+
 const KEY_FIELD: &str = "apikey";
 
 const MODE: &str = "mode";
@@ -89,7 +91,7 @@ impl Sabnzbd {
     fn key(&self) -> Result<String, Failure> {
         self.held.key().map_err(|why| {
             self.endpoint
-                .refused(&format!("this adapter holds no key for SABnzbd: {why}"))
+                .refused_after(NO_KEY, &self.endpoint.refused(&why))
         })
     }
 
@@ -113,7 +115,7 @@ impl Sabnzbd {
         &self,
         mode: &str,
         fields: &[(&str, &str)],
-        whenever: &str,
+        whenever: &'static str,
     ) -> Result<T, Failure> {
         let key = self.key()?;
         let mut asked = vec![(MODE, mode)];
@@ -139,7 +141,7 @@ impl Sabnzbd {
         &self,
         mode: &str,
         fields: &[(&str, &str)],
-        whenever: &str,
+        whenever: &'static str,
     ) -> Result<(), Failure> {
         let key = self.key()?;
         let mut asked = vec![(MODE, mode)];
@@ -158,7 +160,7 @@ impl Sabnzbd {
         if wrote.status {
             Ok(())
         } else {
-            Err(self.endpoint.refused(whenever))
+            Err(self.endpoint.refused_itself(whenever))
         }
     }
 
@@ -166,15 +168,15 @@ impl Sabnzbd {
         &self,
         mode: &str,
         fields: &[(&str, &str)],
-        whenever: &str,
+        whenever: &'static str,
     ) -> Result<(), Failure> {
         let wrote: Wrote = self.read(mode, fields, whenever).await?;
         if wrote.status {
             Ok(())
         } else {
-            Err(self.endpoint.refused(&format!(
-                "{whenever}: the client answered that it would not"
-            )))
+            Err(self
+                .endpoint
+                .refused_in_parts(&[whenever, ": the client answered that it would not"]))
         }
     }
 }

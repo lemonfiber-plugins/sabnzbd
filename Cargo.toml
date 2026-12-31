@@ -15,10 +15,10 @@ path = "src/main.rs"
 
 [dependencies]
 async-trait = "0.1"
-lemonfiber-adapter-kit = { git = "https://github.com/lemonfiber/lemonfiber", rev = "40276df1bf7b7b35db7055c8a9e5ca4a3f33619d" }
-lemonfiber-contract = { git = "https://github.com/lemonfiber/lemonfiber", rev = "40276df1bf7b7b35db7055c8a9e5ca4a3f33619d" }
-lemonfiber-manifest = { git = "https://github.com/lemonfiber/lemonfiber", rev = "40276df1bf7b7b35db7055c8a9e5ca4a3f33619d" }
-lemonfiber-ports = { git = "https://github.com/lemonfiber/lemonfiber", rev = "40276df1bf7b7b35db7055c8a9e5ca4a3f33619d" }
+lemonfiber-adapter-kit = { git = "https://github.com/lemonfiber/lemonfiber", rev = "f86ae5357380fc03fb8426eaa0d64190551cc74b" }
+lemonfiber-contract = { git = "https://github.com/lemonfiber/lemonfiber", rev = "f86ae5357380fc03fb8426eaa0d64190551cc74b" }
+lemonfiber-manifest = { git = "https://github.com/lemonfiber/lemonfiber", rev = "f86ae5357380fc03fb8426eaa0d64190551cc74b" }
+lemonfiber-ports = { git = "https://github.com/lemonfiber/lemonfiber", rev = "f86ae5357380fc03fb8426eaa0d64190551cc74b" }
 reqwest = { version = "0.13", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -30,9 +30,9 @@ toml = "1.1"
 [dev-dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
 tower = { version = "0.5", default-features = false, features = ["util"] }
-lemonfiber-adapter-kit = { git = "https://github.com/lemonfiber/lemonfiber", rev = "40276df1bf7b7b35db7055c8a9e5ca4a3f33619d", features = ["testing"] }
-lemonfiber-fixtures = { git = "https://github.com/lemonfiber/lemonfiber", rev = "40276df1bf7b7b35db7055c8a9e5ca4a3f33619d" }
-lemonfiber-plugin = { git = "https://github.com/lemonfiber/lemonfiber", rev = "40276df1bf7b7b35db7055c8a9e5ca4a3f33619d" }
+lemonfiber-adapter-kit = { git = "https://github.com/lemonfiber/lemonfiber", rev = "f86ae5357380fc03fb8426eaa0d64190551cc74b", features = ["testing"] }
+lemonfiber-fixtures = { git = "https://github.com/lemonfiber/lemonfiber", rev = "f86ae5357380fc03fb8426eaa0d64190551cc74b" }
+lemonfiber-plugin = { git = "https://github.com/lemonfiber/lemonfiber", rev = "f86ae5357380fc03fb8426eaa0d64190551cc74b" }
 toml = "1.1"
 
 [lints.rust]

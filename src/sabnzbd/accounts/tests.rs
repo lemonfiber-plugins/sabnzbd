@@ -1,3 +1,6 @@
+use std::sync::Arc;
+
+use lemonfiber_adapter_kit::testing::asked as through_the_kit;
 use lemonfiber_manifest::Date;
 use lemonfiber_ports::http::Method;
 use lemonfiber_ports::service::{
@@ -6,6 +9,7 @@ use lemonfiber_ports::service::{
 
 use super::super::tests::{asked, client, BASE, KEY};
 use super::{recorded_quota, size_of};
+use crate::adapter::kit;
 
 const SERVERS: &str = r#"{"config":{"servers":[
     {"name":"news.example.com","displayname":"Block 500","enable":1,"quota":"500 G",
@@ -381,22 +385,43 @@ async fn a_second_call_with_the_same_login_sets_that_login_on_the_same_account_a
 
 #[tokio::test]
 async fn what_is_refused_names_neither_the_username_nor_the_password() {
-    for refusing in [
-        (500, "could not save someone / the password&more"),
-        (500, "username=someone&password=the+password%26more"),
+    for (refusing, refused) in [
         (
-            200,
-            r#"{"status":false,"error":"could not save someone / the password&more"}"#,
+            (500, "could not save someone / the password&more"),
+            "HTTP 500",
         ),
         (
-            200,
-            r#"{"status":false,"error":"username=someone&password=the+password%26more"}"#,
+            (500, "username=someone&password=the+password%26more"),
+            "HTTP 500",
+        ),
+        (
+            (
+                200,
+                r#"{"status":false,"error":"could not save someone / the password&more"}"#,
+            ),
+            "the Usenet account could not be set",
+        ),
+        (
+            (
+                200,
+                r#"{"status":false,"error":"username=someone&password=the+password%26more"}"#,
+            ),
+            "the Usenet account could not be set",
         ),
     ] {
         let (sabnzbd, http) = client(vec![(200, ONE_SERVER), refusing]);
-        let set = sabnzbd.set_provider(&login("news.provider.test"), 12).await;
-        assert!(set.is_err() && posted(&http).is_some());
-        let said = format!("{set:?}");
+        let body = serde_json::json!({ "login": login("news.provider.test"), "connections": 12 });
+        let (status, answer) = through_the_kit(
+            kit(KEY.to_owned(), Arc::new(sabnzbd)).router(),
+            "POST",
+            "/lemonfiber/download.usenet/v1/set_provider",
+            Some(KEY),
+            &body.to_string(),
+        )
+        .await;
+        assert!(!status.is_success() && posted(&http).is_some());
+        let said = String::from_utf8_lossy(&answer).into_owned();
+        assert!(said.contains(refused), "{said}");
         assert!(
             ["someone", "the password", "the+password"]
                 .iter()
